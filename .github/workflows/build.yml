@@ -1,0 +1,73 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the file parsers on sample files
+        run: |
+          python3 Samples/make_samples.py
+          swiftc -O Shared/FileReader.swift Shared/Renderer.swift Tests/main.swift -o render_test
+          ./render_test \
+            "Samples/example.fasta=>FASTA<|Sequences|contig_1" \
+            "Samples/example.fastq=>FASTQ<|>2,000<|Mean base quality" \
+            "Samples/example.fastq.gz=>FASTQ<|gzip|>2,000<" \
+            "Samples/example_multimember.fastq.gz=>FASTQ<|>2,000<" \
+            "Samples/example.vcf=>VCF<|sampleA|FILTER = PASS" \
+            "Samples/example.gtf=>GTF<|exon|GENE1" \
+            "Samples/example.bed=>BED<|Regions|peak_1" \
+            "Samples/example.sam=>SAM<|Unmapped|example-aligner"
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build app
+        run: |
+          set -o pipefail
+          xcodebuild -project BioLook.xcodeproj -scheme BioLook -configuration Release \
+            -derivedDataPath build -destination 'generic/platform=macOS' \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            build > build.log 2>&1 || { grep -E "error:|warning: .*fatal" build.log | head -50; tail -40 build.log; exit 1; }
+          APP=build/Build/Products/Release/BioLook.app
+          test -d "$APP/Contents/PlugIns/BioLookPreview.appex"
+          codesign --verify --deep --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/BioLook"
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/Build/Products/Release/BioLook.app dist/BioLook.zip
+          (cd Samples && zip -q ../dist/BioLook-sample-files.zip example* -x '*.html')
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BioLook
+          path: |
+            dist/*.zip
+            Samples/*.html
+
+      - name: Publish "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/BioLook.zip dist/BioLook-sample-files.zip \
+            --title "BioLook (latest build)" --prerelease \
+            --notes "Automatic build of the main branch (commit ${GITHUB_SHA::7}). Download BioLook.zip, unzip, and move BioLook.app to Applications. See the README for first-launch steps."
