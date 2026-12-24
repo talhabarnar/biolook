@@ -256,8 +256,11 @@ enum Renderer {
             if line.hasPrefix("@") {
                 if line.hasPrefix("@SQ") { sq += 1 }
                 if line.hasPrefix("@RG") { rg += 1 }
-                if line.hasPrefix("@PG"), let id = line.split(separator: "\t").first(where: { $0.hasPrefix("PN:") || $0.hasPrefix("ID:") }) {
-                    programs.append(String(id.dropFirst(3)))
+                if line.hasPrefix("@PG") {
+                    let fields = line.split(separator: "\t")
+                    if let f = fields.first(where: { $0.hasPrefix("PN:") }) ?? fields.first(where: { $0.hasPrefix("ID:") }) {
+                        programs.append(String(f.dropFirst(3)))
+                    }
                 }
                 continue
             }
