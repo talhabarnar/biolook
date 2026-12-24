@@ -45,53 +45,77 @@ enum FileReader {
     /// until `limit` bytes of output. Returns the output and whether the whole input was decoded.
     static func gunzip(_ bytes: [UInt8], limit: Int) -> ([UInt8], Bool) {
         var output = [UInt8]()
-        var pos = 0
         let n = bytes.count
-        while pos < n && output.count < limit {
-            // find a member header (allow a few stray bytes)
-            var found = false
-            var scan = pos
-            while scan + 10 <= n && scan < pos + 64 {
-                if bytes[scan] == 0x1f && bytes[scan + 1] == 0x8b && bytes[scan + 2] == 8 { found = true; break }
-                scan += 1
+        var candidate: Int? = 0
+        var scanFrom = 0
+        var complete = false
+        while output.count < limit {
+            // Next member: first try where the previous one should have ended, otherwise scan for a header.
+            var hdr: Int? = nil
+            if let c = candidate, isHeader(bytes, at: c) { hdr = c }
+            if hdr == nil { hdr = findHeader(bytes, from: scanFrom) }
+            guard let h = hdr, let dataStart = headerEnd(bytes, at: h) else { complete = output.count > 0; break }
+            let result = inflate(bytes, from: dataStart, maxOut: limit - output.count)
+            switch result.state {
+            case .ended(let end):
+                output.append(contentsOf: result.out)
+                candidate = end + 8          // skip CRC32 and ISIZE
+                scanFrom = dataStart + 1
+            case .needMore:
+                output.append(contentsOf: result.out)
+                return (output, false)       // read limit or output limit reached
+            case .failed:
+                candidate = nil              // not a real member header; keep scanning
+                scanFrom = h + 1
             }
-            if !found { break }
-            pos = scan
-            let flags = bytes[pos + 3]
-            var p = pos + 10
-            if flags & 0x04 != 0 {
-                guard p + 2 <= n else { break }
-                let xlen = Int(bytes[p]) | (Int(bytes[p + 1]) << 8)
-                p += 2 + xlen
-            }
-            if flags & 0x08 != 0 { while p < n && bytes[p] != 0 { p += 1 }; p += 1 }
-            if flags & 0x10 != 0 { while p < n && bytes[p] != 0 { p += 1 }; p += 1 }
-            if flags & 0x02 != 0 { p += 2 }
-            guard p < n else { break }
-            let (out, end) = inflate(bytes, from: p, maxOut: limit - output.count)
-            output.append(contentsOf: out)
-            guard let e = end else { return (output, false) }
-            pos = e + 8   // skip CRC32 and ISIZE
         }
-        return (output, pos >= n)
+        return (output, complete)
     }
 
-    /// Inflates one raw deflate stream. Returns the output and the index just past the stream,
-    /// or nil if the stream did not end within the available input or output budget.
-    private static func inflate(_ bytes: [UInt8], from start: Int, maxOut: Int) -> ([UInt8], Int?) {
+    private static func isHeader(_ b: [UInt8], at i: Int) -> Bool {
+        i >= 0 && i + 10 <= b.count && b[i] == 0x1f && b[i + 1] == 0x8b && b[i + 2] == 8 && b[i + 3] & 0xE0 == 0
+    }
+
+    private static func findHeader(_ b: [UInt8], from start: Int) -> Int? {
+        var i = max(0, start)
+        while i + 10 <= b.count {
+            if isHeader(b, at: i) { return i }
+            i += 1
+        }
+        return nil
+    }
+
+    private static func headerEnd(_ b: [UInt8], at pos: Int) -> Int? {
+        let n = b.count
+        let flags = b[pos + 3]
+        var p = pos + 10
+        if flags & 0x04 != 0 {
+            guard p + 2 <= n else { return nil }
+            p += 2 + (Int(b[p]) | (Int(b[p + 1]) << 8))
+        }
+        if flags & 0x08 != 0 { while p < n && b[p] != 0 { p += 1 }; p += 1 }
+        if flags & 0x10 != 0 { while p < n && b[p] != 0 { p += 1 }; p += 1 }
+        if flags & 0x02 != 0 { p += 2 }
+        return p < n ? p : nil
+    }
+
+    private enum InflateState { case ended(Int), needMore, failed }
+
+    /// Inflates one raw deflate stream starting at `start`.
+    private static func inflate(_ bytes: [UInt8], from start: Int, maxOut: Int) -> (out: [UInt8], state: InflateState) {
         var out = [UInt8]()
         let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
         defer { stream.deallocate() }
         guard compression_stream_init(stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else {
-            return (out, nil)
+            return (out, .failed)
         }
         defer { compression_stream_destroy(stream) }
         let dstSize = 1 << 16
         let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: dstSize)
         defer { dst.deallocate() }
 
-        return bytes.withUnsafeBufferPointer { buf -> ([UInt8], Int?) in
-            guard let base = buf.baseAddress else { return (out, nil) }
+        return bytes.withUnsafeBufferPointer { buf -> ([UInt8], InflateState) in
+            guard let base = buf.baseAddress else { return (out, .failed) }
             stream.pointee.src_ptr = base + start
             stream.pointee.src_size = buf.count - start
             while true {
@@ -103,11 +127,11 @@ enum FileReader {
                     out.append(contentsOf: UnsafeBufferPointer(start: dst, count: produced))
                 }
                 if status == COMPRESSION_STATUS_END {
-                    return (out, buf.count - stream.pointee.src_size)
+                    return (out, .ended(buf.count - stream.pointee.src_size))
                 }
-                if status == COMPRESSION_STATUS_ERROR { return (out, nil) }
-                if out.count >= maxOut { return (out, nil) }
-                if stream.pointee.src_size == 0 && produced == 0 { return (out, nil) }
+                if status == COMPRESSION_STATUS_ERROR { return (out, .failed) }
+                if out.count >= maxOut { return (out, .needMore) }
+                if stream.pointee.src_size == 0 && produced == 0 { return (out, .needMore) }
             }
         }
     }
