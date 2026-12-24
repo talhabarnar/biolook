@@ -1,0 +1,42 @@
+name: BioLook
+options:
+  bundleIdPrefix: io.github.talhabarnar
+  deploymentTarget:
+    macOS: "13.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+schemes:
+  BioLook:
+    build:
+      targets:
+        BioLook: all
+targets:
+  BioLook:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.talhabarnar.BioLook
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/BioLook.entitlements
+    dependencies:
+      - target: BioLookPreview
+        embed: true
+  BioLookPreview:
+    type: app-extension
+    platform: macOS
+    sources: [Preview, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.talhabarnar.BioLook.Preview
+        INFOPLIST_FILE: Preview/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Preview/BioLookPreview.entitlements
