@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>BioLook</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.developer-tools</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>MIT License</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>BioLook: Reverse Complement</string></dict>
+			<key>NSMessage</key>
+			<string>reverseComplement</string>
+			<key>NSPortName</key>
+			<string>BioLook</string>
+			<key>NSSendTypes</key>
+			<array><string>NSStringPboardType</string></array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>BioLook: Translate (6 frames)</string></dict>
+			<key>NSMessage</key>
+			<string>translate</string>
+			<key>NSPortName</key>
+			<string>BioLook</string>
+			<key>NSSendTypes</key>
+			<array><string>NSStringPboardType</string></array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>BioLook: Sequence Stats</string></dict>
+			<key>NSMessage</key>
+			<string>sequenceStats</string>
+			<key>NSPortName</key>
+			<string>BioLook</string>
+			<key>NSSendTypes</key>
+			<array><string>NSStringPboardType</string></array>
+			<key>NSRequiredContext</key>
+			<dict/>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.fasta</string>
+			<key>UTTypeDescription</key><string>FASTA sequence file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>fa</string><string>fasta</string><string>fna</string><string>faa</string><string>ffn</string><string>frn</string><string>fas</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.fastq</string>
+			<key>UTTypeDescription</key><string>FASTQ reads file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>fq</string><string>fastq</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.gtf</string>
+			<key>UTTypeDescription</key><string>GTF annotation file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>gtf</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.gff</string>
+			<key>UTTypeDescription</key><string>GFF annotation file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>gff</string><string>gff3</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.bed</string>
+			<key>UTTypeDescription</key><string>BED regions file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>bed</string><string>bedgraph</string><string>narrowpeak</string><string>broadpeak</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>io.github.talhabarnar.biolook.sam</string>
+			<key>UTTypeDescription</key><string>SAM alignment file</string>
+			<key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><array><string>sam</string></array></dict>
+		</dict>
+	</array>
+</dict>
+</plist>
