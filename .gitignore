@@ -1,0 +1,6 @@
+build/
+*.xcodeproj/
+Samples/example*
+render_test
+dist/
+.DS_Store
